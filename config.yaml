@@ -1,0 +1,30 @@
+# Training & Hardware
+defaults:
+  - base_config  # This tells Hydra: "Start with the dataclass schema"
+  - _self_       # This tells Hydra: "Then override it with the values below"
+
+
+# Environment & Simulation
+simulation:
+  obs_type: "eterrcprdpopv"
+  time_interval: 100.0
+  joint_max_vel: 3.0
+  fps_check_times: 300
+  max_episode_steps: 500
+  target_r_max: 1.0
+  target_r_min: 0.5
+  render_mode: 'human'
+
+
+# Reward Design
+reward:
+  type: "dense" # choices: [dense, sparse]
+  use_pos_err_penalty: True
+  use_ori_err_penalty: True
+  use_ori_decrease_reward: True
+  use_smooth_penalty: True
+  use_done_reward: False
+  use_rw_speed_limit: True
+  use_collision_penalty: False
+
+
