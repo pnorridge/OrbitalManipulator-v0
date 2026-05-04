@@ -10,6 +10,10 @@ https://www.sciencedirect.com/science/article/abs/pii/S127096382500611X
 
 The goal is for the arm to reach the mug with the correct orientation to grab it. Observation space is based on end effector position, target position and joint info. Actions are arm and (optionally) reaction wheel velocities
 
+OribitalManipulator-Simple-v0: Arm only
+OribitalManipulator-Wheels-v0: Arm + Reaction Wheels (Satellite starts in a random orientation)
+
+
 Key points for this adaptation:
 * Updates to the pybullet configuration to try to improve the physics
 * Targets a ghost rather than a physical object in the physics engine
