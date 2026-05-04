@@ -194,6 +194,31 @@ class RewardCalculator:
             done_reward_ori = (self.config.ori_err_thres + dis_ori) * ori_success / self.config.ori_err_thres
             rewards += (done_reward_pos + done_reward_ori) * self.config.k_done
 
+
+        # Add action_penalties if they are in the info
+        if isinstance(info, list):
+            penalties = np.array([i.get('action_penalties', 0.0) for i in info])
+        else:
+            penalties = info.get('action_penalties', 0.0)
+        rewards += penalties
+
+        # Add ori_decrease_reward if the appropriate data is in the info
+        if self.config.use_ori_decrease_reward:
+            # Extract the last achieved quat from the info dict
+            if isinstance(info, list):
+                last_quats = np.array([i.get('last_achieved_quat', achieved_quat[idx]) for idx, i in enumerate(info)])
+            else:
+                last_quats = info.get('last_achieved_quat', achieved_quat)
+
+            # Calculate distance from LAST state to the NEW goal
+            last_dot = np.sum(last_quats * desired_quat, axis=-1)
+            last_dot = np.clip(last_dot, -1.0, 1.0)
+            last_dis_ori = 2.0 * np.arccos(np.abs(last_dot))
+            
+            # Calculate progress and add it to the rewards
+            ori_progress = (last_dis_ori - dis_ori) * self.config.k_ori_r
+            rewards += ori_progress
+
         # Sparse override
         done = (dis_pos < self.config.pos_err_thres) & (dis_ori < self.config.ori_err_thres)
         if self.config.type == 'sparse':
@@ -201,8 +226,8 @@ class RewardCalculator:
 
         # Return scalar if single-step, array if batched
         rewards = rewards[0] if len(rewards) == 1 else rewards
-    
-        info = {'dis_pos': dis_pos, 'dis_ori': dis_ori, 'is_success': done}
+
+        info = {'dis_pos': dis_pos, 'dis_ori': dis_ori, 'is_success': done} | info
     
         return rewards, done, info
     
@@ -214,7 +239,7 @@ class RewardCalculator:
         """
         penalty = 0.0
 
-        # (2) SMOOTHNESS
+        # SMOOTHNESS
         if self.config.use_smooth_penalty:
             target_current_delta_np = np.sum(
                 np.max([np.abs(action['arm'] - current_state['joint_vel']) - 0.5,
@@ -225,33 +250,16 @@ class RewardCalculator:
             )
             penalty -= self.config.k_smooth * target_current_delta_np
 
-        # (5) COLLISION
+        # COLLISION
         if self.config.use_collision_penalty:
             clearance = action.get('clearance', 10.0)
             if clearance < 0.05:
                 penalty -= 50.0
 
-        # (6) RW SPEED LIMIT
+        # RW SPEED LIMIT
         if self.config.use_rw_speed_limit:
             rw = current_state['actuator_state']
             speed_sq = -(rw[0]**2 + rw[1]**2 + rw[2]**2)/1e7
             penalty += speed_sq * self.config.k_rw_speed
 
         return penalty
-
-    def smooth_orientation_reward(self, current_state, last_state):
-
-        ori_progress = 0 
-
-        if self.config.use_ori_decrease_reward and last_state is not None:
-
-            dot_product = np.sum(current_state['ee_quat'] * current_state['target_quat'], axis=-1)
-            dot_product = np.clip(dot_product, -1.0, 1.0)
-            dis_ori = 2.0 * np.arccos(np.abs(dot_product))
-
-            last_dot = np.sum(last_state['ee_quat'] * last_state['target_quat'], axis=-1)
-            last_dot = np.clip(last_dot, -1.0, 1.0)
-            last_dis_ori = 2.0 * np.arccos(np.abs(last_dot))
-            ori_progress = (last_dis_ori - dis_ori) * self.config.k_ori_r
-
-        return ori_progress

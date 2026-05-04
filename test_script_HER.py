@@ -75,18 +75,20 @@ def main(cfg: SpaceEnvConfig):
     print("-" * 50)
     
     for t, transition in enumerate(episode_memory):
+
         # We pass the state the robot actually reached at step T
         step_achieved_goal = transition['achieved_goal']
+        # step_info includes the action penalties and the last state orientation (needed for the use_ori_decrease_reward)  
         step_info = transition['info']
-        
-        # 3. Call the compute_reward function using the NEW goal!
+          
+        # 3. Call the compute_reward function using the NEW goal
         # Note: We use env.unwrapped to bypass Gym wrappers
         her_reward = env.unwrapped.compute_reward(
             achieved_goal=step_achieved_goal, 
             desired_goal=hallucinated_goal, 
             info=step_info
         )
-        
+
         # Print a sample of steps (First 5, Last 5, and intervals of 100)
         if t < 5 or t > len(episode_memory) - 6 or t % 100 == 0:
             print(f"{t:<6} | {transition['original_reward']:<20.4f} | {float(her_reward):<20.4f}")

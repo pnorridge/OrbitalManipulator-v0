@@ -186,14 +186,18 @@ class OrbitalManipulatorGymEnv(gym.Env): # For full HER compatibility, some libr
         # compute_reward for HER and to fit Stable Baselines
         achieved_goal = np.concatenate([current_state['ee_pos'], current_state['ee_quat']])
         desired_goal = np.concatenate([current_state['target_pos'], current_state['target_quat']])
-        
-        base_reward, terminated, info = self.reward_calc.compute_reward(achieved_goal, desired_goal, info = {})
+
         penalties = self.reward_calc.compute_action_penalties(
             current_state=current_state, 
             action={'arm': arm_cmds, 'clearance': self._get_clearance()}
             ) 
-        smooth_orient = self.reward_calc.smooth_orientation_reward(current_state, self.last_state)
-        reward = base_reward + penalties + smooth_orient
+
+        # Save the info that will be needed for the full reward now and for HER replay 
+        info = {'action_penalties': penalties, 
+                'last_achieved_quat': self.last_state['ee_quat'] if self.last_state else current_state['ee_quat']}
+
+        # Calculate the core reward and pass in the info that will allow the auxilliary rewards to be added
+        reward, terminated, info = self.reward_calc.compute_reward(achieved_goal, desired_goal, info = info)
 
         truncated = self.current_step >= self.max_steps
         terminated = bool(terminated[0]) if isinstance(terminated, np.ndarray) else bool(terminated)
