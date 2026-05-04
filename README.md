@@ -31,18 +31,21 @@ Reaction Wheel option comes with no guarantee! It has not been tried in training
 
 Some test scripts are given with simple examples to try to make it easy to get started. 
 
-test_script.py - basic example of OribitalManipulator-Simple-v0
-test_script_with_RWs - basic example of OribitalManipulator-Wheels-v0
-test_script_HER.py - how HER would be used with this
-test_script_parallel.py - how to introduce parallelisation
+* test_script.py - basic example of OribitalManipulator-Simple-v0
+* test_script_with_RWs - basic example of OribitalManipulator-Wheels-v0
+* test_script_HER.py - how HER would be used with this
+* test_script_parallel.py - how to introduce parallelisation
 
 ## Requirement
 
 Tested with 
 
 Python == 3.13.12
+
 PyTorch == 2.7.1
+
 NumPy == 2.3.2
+
 PyBullet == 3.2.5
 
 ## Conda installation
@@ -54,12 +57,17 @@ conda create -p ./test_env python anaconda
 conda activate test_env 
 
 conda install gymnasium
+
 conda install numpy
+
 conda install conda-forge::pybullet
+
 conda install conda-forge::hydra-core
 
 ## Acknowledgements
 
 URDF and mesh files were taken from https://github.com/HIT-YuhuiHu/RTPC
+
 UR5 information originally came from ROS-Industrial
+
 Original pybullet_SpaceManipulatorReacherMultiagent file also credited Andrius Bernatavicius
